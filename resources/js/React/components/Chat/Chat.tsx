@@ -47,7 +47,16 @@ export default function Chat() {
                 return;
             }
 
-            // caso venha algo inesperado
+            if (data.type === "reaction") {
+                addMessage({
+                    text: data.reaction,
+                    self: data.name === name,
+                    from: data.name,
+                    type: "reaction",
+                });
+                return;
+            }
+
             addMessage({
                 text: String(lastMessage),
                 self: false,
@@ -55,7 +64,6 @@ export default function Chat() {
                 type: "system",
             });
         } catch {
-            // caso o servidor mande algo que não seja JSON
             addMessage({
                 text: lastMessage,
                 self: false,
@@ -76,7 +84,7 @@ export default function Chat() {
             JSON.stringify({
                 type: "join",
                 name: trimmed,
-            }),
+            })
         );
     };
 
@@ -90,10 +98,22 @@ export default function Chat() {
                 type: "message",
                 name,
                 text,
-            }),
+            })
         );
 
         setInput("");
+    };
+
+    const sendReaction = (reaction: string) => {
+        if (!joined) return;
+
+        sendMessage?.(
+            JSON.stringify({
+                type: "reaction",
+                name,
+                reaction,
+            })
+        );
     };
 
     return (
@@ -141,7 +161,9 @@ export default function Chat() {
                                     key={m.id}
                                     className={
                                         "d-flex mb-2 " +
-                                        (m.self ? "justify-content-end" : "justify-content-start")
+                                        (m.self
+                                            ? "justify-content-end"
+                                            : "justify-content-start")
                                     }
                                 >
                                     <div
@@ -149,22 +171,41 @@ export default function Chat() {
                                             "px-3 py-2 rounded-3 " +
                                             (m.type === "system"
                                                 ? "bg-light text-muted"
+                                                : m.type === "reaction"
+                                                ? "bg-warning text-dark border"
                                                 : m.self
-                                                    ? "bg-primary text-white"
-                                                    : "bg-white border")
+                                                ? "bg-primary text-white"
+                                                : "bg-white border")
                                         }
                                     >
                                         <div className="small fw-semibold mb-1">
                                             {m.type === "system"
                                                 ? "Sistema"
                                                 : m.self
-                                                    ? "Você"
-                                                    : m.from ?? "Usuário"}
+                                                ? "Você"
+                                                : m.from ?? "Usuário"}
                                         </div>
                                         <div className="small">{m.text}</div>
                                     </div>
                                 </div>
                             ))}
+                        </div>
+
+                        <div className="d-flex gap-2 mb-2">
+                            <button
+                                className="btn btn-outline-success"
+                                onClick={() => sendReaction("👍 Aprovado")}
+                                disabled={status !== "open"}
+                            >
+                                👍 Aprovado
+                            </button>
+                            <button
+                                className="btn btn-outline-danger"
+                                onClick={() => sendReaction("👎 Reprovado")}
+                                disabled={status !== "open"}
+                            >
+                                👎 Reprovado
+                            </button>
                         </div>
 
                         <form onSubmit={handleSend} className="d-flex gap-2">
